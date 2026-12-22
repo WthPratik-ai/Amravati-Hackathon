@@ -20,6 +20,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/lib/supabase";
 import { LanguageSwitcher } from "@/components/features/LanguageSwitcher";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/Button";
@@ -36,7 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type NavLinkItem = {
   to: string;
@@ -129,6 +130,9 @@ function CommandPalette({
             <CommandIcon className="h-5 w-5" />
             Quick Search
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Search and navigate to application pages.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="px-4 pb-3">
@@ -183,8 +187,46 @@ export function Navbar() {
   // ✅ FIX: destructure pathname for string usage. [file:484]
   const { pathname } = useLocation();
 
-  // Replace with real counts from Supabase later pending consents etc.
-  const pendingConsents = role === "patient" ? 2 : 0;
+  // Fetch real pending consent count from Supabase for patient role
+  const [pendingConsents, setPendingConsents] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id || role !== "patient") {
+      setPendingConsents(0);
+      return;
+    }
+
+    const loadPendingConsents = async () => {
+      try {
+        const { data: patient } = await supabase
+          .from("patients")
+          .select("id")
+          .eq("user_id", user.id)
+          .limit(1)
+          .maybeSingle();
+
+        if (!patient?.id || cancelled) {
+          if (!cancelled) setPendingConsents(0);
+          return;
+        }
+
+        const { count } = await supabase
+          .from("consent_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("patient_id", patient.id)
+          .eq("status", "pending");
+
+        if (!cancelled) setPendingConsents(count ?? 0);
+      } catch {
+        if (!cancelled) setPendingConsents(0);
+      }
+    };
+
+    loadPendingConsents();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, role, pathname]);
 
   const [cmdOpen, setCmdOpen] = useState(false);
 
@@ -323,30 +365,6 @@ export function Navbar() {
 
   const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/") || pathname.startsWith(to);
 
-  // Auto-hide logic
-  const [isVisible, setIsVisible] = useState(true);
-  useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    const showNavbar = () => {
-      setIsVisible(true);
-      if (timeoutId) clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => setIsVisible(false), 5000);
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (e.clientY < 50) showNavbar();
-    };
-
-    showNavbar();
-    window.addEventListener("mousemove", handleMouseMove);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, []);
-
   const initials = useMemo(() => {
     const s = (displayName || "U").trim();
     return s.slice(0, 2).toUpperCase();
@@ -356,28 +374,23 @@ export function Navbar() {
 
   return (
     <>
-      <motion.header
-        className="fixed top-0 inset-x-0 z-50"
-        initial={{ y: 0 }}
-        animate={{ y: isVisible ? 0 : -100 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-      >
+      <header className="fixed top-0 inset-x-0 z-50">
         <div className="glass-panel">
-          <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-3">
+          <div className="container mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
             {/* Brand */}
-            <Link to="/" className="flex items-center gap-3 min-w-[180px] group">
-              <div className="relative">
+            <Link to="/" className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0 group">
+              <div className="relative shrink-0">
                 <div className="absolute inset-0 bg-primary/30 blur-lg rounded-full group-hover:bg-primary/50 transition-all duration-500" />
                 <motion.div
                   whileHover={{ scale: 1.05 }}
-                  className="relative h-10 w-10 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 flex items-center justify-center shadow-lg shadow-primary/25"
+                  className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 flex items-center justify-center shadow-lg shadow-primary/25"
                 >
                   <Activity className="w-5 h-5 text-white" />
                 </motion.div>
               </div>
 
-              <div className="leading-tight">
-                <div className="font-black font-heading text-xl tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-blue-700 via-blue-500 to-teal-400 dark:from-blue-400 dark:via-cyan-300 dark:to-teal-200">
+              <div className="leading-tight min-w-0">
+                <div className="font-black font-heading text-lg sm:text-xl tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-blue-700 via-blue-500 to-teal-400 dark:from-blue-400 dark:via-cyan-300 dark:to-teal-200 whitespace-nowrap">
                   HEALTH<span className="opacity-50 font-normal">CORE</span>
                 </div>
                 <div className="text-[9px] uppercase tracking-[0.2em] font-black text-primary/70 hidden sm:block">
@@ -394,8 +407,10 @@ export function Navbar() {
             </nav>
 
             {/* Right */}
-            <div className="flex items-center gap-2">
-              <LanguageSwitcher />
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="hidden sm:block">
+                <LanguageSwitcher />
+              </div>
               <ThemeToggle />
 
               {/* Command button desktop */}
@@ -441,6 +456,9 @@ export function Navbar() {
                       <SheetTitle className="flex items-center justify-between font-heading">
                         Navigation
                         <div className="flex items-center gap-2">
+                          <div className="sm:hidden">
+                            <LanguageSwitcher />
+                          </div>
                           <ThemeToggle />
                           <button
                             onClick={() => setCmdOpen(true)}
@@ -649,7 +667,7 @@ export function Navbar() {
             </div>
           </div>
         </div>
-      </motion.header>
+      </header>
 
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} items={cmdItems} />
     </>
