@@ -96,7 +96,7 @@ export function Login() {
           <h1 className="text-4xl xl:text-5xl font-bold font-heading tracking-tight text-foreground mb-4">
             Welcome back to{" "}
             <span className="bg-gradient-to-r from-blue-600 to-teal-500 bg-clip-text text-transparent">
-              MyHealthCore
+              HealthCore
             </span>
           </h1>
           <p className="text-lg text-muted-foreground mb-10 max-w-sm">

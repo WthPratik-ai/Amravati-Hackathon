@@ -244,7 +244,7 @@ export function Signup() {
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-2 text-sm font-medium text-primary mb-8">
             <UserPlus className="h-4 w-4" />
-            Join MyHealthCore
+            Join HealthCore
           </div>
           <h1 className="text-4xl xl:text-5xl font-bold font-heading tracking-tight text-foreground mb-4">
             Create your{" "}
