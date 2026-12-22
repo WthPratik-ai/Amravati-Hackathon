@@ -227,7 +227,7 @@ class OrchestratorAgent:
                     )
                 
                 # Send tool responses back to model
-                chat_contents.append(types.Content(role="tool", parts=tool_responses))
+                chat_contents.append(types.Content(role="user", parts=tool_responses))
                 response = await asyncio.to_thread(
                     self.client.models.generate_content,
                     model="gemini-2.5-flash",
