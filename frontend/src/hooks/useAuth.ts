@@ -21,20 +21,26 @@ export function useAuth() {
   // Prevent state updates after unmount + avoid duplicate fetches
   const mountedRef = useRef(true);
   const lastFetchedUserIdRef = useRef<string | null>(null);
+  const fetchingUserIdRef = useRef<string | null>(null);
   // Track profile in a ref so fetchProfile doesn't need profile as a dependency
   // (avoids infinite re-render loop: profile change → fetchProfile recreated → useEffect re-runs)
   const profileRef = useRef<Profile | null>(null);
 
   const fetchProfile = useCallback(async (user: User) => {
-    try {
-      const userId = user.id;
-      // Avoid spamming the same request repeatedly
-      if (lastFetchedUserIdRef.current === userId && profileRef.current) {
-        // Profile already loaded for this user; ensure loading spinner is cleared
-        if (mountedRef.current) setLoading(false);
-        return;
-      }
+    const userId = user.id;
+    // Avoid spamming the same request repeatedly
+    if (lastFetchedUserIdRef.current === userId && profileRef.current) {
+      // Profile already loaded for this user; ensure loading spinner is cleared
+      if (mountedRef.current) setLoading(false);
+      return;
+    }
+    // Avoid concurrent duplicate fetches for the same user (e.g., getSession + onAuthStateChange race)
+    if (fetchingUserIdRef.current === userId) {
+      return;
+    }
+    fetchingUserIdRef.current = userId;
 
+    try {
       let { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -43,16 +49,32 @@ export function useAuth() {
 
       if (error) throw error;
 
+      let pendingRole: Profile["role"] | null = null;
+      try {
+        const stored = localStorage.getItem("oauth_pending_role");
+        if (
+          stored === "patient" ||
+          stored === "doctor" ||
+          stored === "pharmacist" ||
+          stored === "hospital"
+        ) {
+          pendingRole = stored;
+        }
+      } catch {
+        // Ignore storage errors
+      }
+
       // Auto-create profile if missing!
       if (!data) {
         const mData = user.user_metadata || {};
-        const role = mData.role || 'patient';
+        const role: Profile["role"] = mData.role || pendingRole || "patient";
+        const fullName: string = mData.full_name || mData.name || "New User";
         const { data: newProfile, error: insertError } = await supabase
           .from('profiles')
           .upsert({
             id: userId,
             role: role,
-            full_name: mData.full_name || 'New User',
+            full_name: fullName,
             phone: mData.phone || ''
           }, { onConflict: 'id' })
           .select()
@@ -62,7 +84,7 @@ export function useAuth() {
           data = newProfile;
           // Also auto-create doctors row if needed
           if (role === 'doctor') {
-            const { error: dErr } = await supabase.from('doctors').insert({
+            await supabase.from('doctors').insert({
               id: userId,
               hospital: mData.hospital_name || null,
               license_id: mData.license_id || null,
@@ -72,12 +94,20 @@ export function useAuth() {
             const { error: pErr } = await supabase.from('patients').upsert({
               id: userId, 
               user_id: userId,
-              full_name: mData.full_name || 'New Patient'
+              full_name: fullName
             }, { onConflict: 'id' });
             if (pErr) console.error("Failed to auto-create patient record:", pErr);
           }
         } else {
           console.error("Failed to auto-create profile:", insertError);
+        }
+      }
+
+      if (data) {
+        try {
+          localStorage.removeItem("oauth_pending_role");
+        } catch {
+          // Ignore storage errors
         }
       }
 
@@ -93,6 +123,9 @@ export function useAuth() {
       profileRef.current = null;
       setProfile(null);
     } finally {
+      if (fetchingUserIdRef.current === userId) {
+        fetchingUserIdRef.current = null;
+      }
       if (!mountedRef.current) return;
       setLoading(false);
     }
@@ -140,6 +173,7 @@ export function useAuth() {
         setLoading(true);
         fetchProfile(nextUser);
       } else {
+        fetchingUserIdRef.current = null;
         lastFetchedUserIdRef.current = null;
         profileRef.current = null;
         setProfile(null);

@@ -34,7 +34,7 @@ export function MedicineReminder() {
         .gte("created_at", today.toISOString());
 
       if (error) throw error;
-      setTakenIds(new Set(data.map((l: any) => l.order_item_id)));
+      setTakenIds(new Set((data ?? []).map((l: any) => l.order_item_id)));
     } catch (e) {
       console.error("Error fetching med logs for reminder:", e);
     }
@@ -72,14 +72,21 @@ export function MedicineReminder() {
     }
   }, [user?.id, role, takenIds, dismissedIds]);
 
+  // Fetch today's medication logs only when user/role changes (never on takenIds change)
   useEffect(() => {
-    if (user && role === "patient") {
+    if (user?.id && role === "patient") {
       fetchTodayLogs();
+    }
+  }, [user?.id, role, fetchTodayLogs]);
+
+  // Periodically check due reminders against already-loaded logs
+  useEffect(() => {
+    if (user?.id && role === "patient") {
       checkReminders();
       const interval = setInterval(checkReminders, 60000); // Check every minute
       return () => clearInterval(interval);
     }
-  }, [user, role, fetchTodayLogs, checkReminders]);
+  }, [user?.id, role, checkReminders]);
 
   // Listen for global medication updates to refresh logs
   useEffect(() => {

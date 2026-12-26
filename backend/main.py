@@ -41,8 +41,18 @@ app = FastAPI(title="Healthcare AI Assistant", version="2.0.0")
 PORT = int(os.getenv("PORT", 8000))
 
 # CORS Configuration
-_raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000")
-_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()]
+_default_origins = [
+    "https://amravati-hackathon.vercel.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "")
+_env_origins = [o.strip().rstrip("/") for o in _raw_origins.split(",") if o.strip()]
+_allowed_origins = list(dict.fromkeys(_default_origins + _env_origins))
 
 app.add_middleware(
     CORSMiddleware,
@@ -1547,7 +1557,6 @@ async def pharmacy_chat(request: PharmacyChatRequest):
         return ChatResponse(success=False, response=fallbacks.get(lang, fallbacks["en"]), error=error_msg)
 
 
-@app.post("/health_trends")
 @app.post("/patient/smart-insights")
 async def get_smart_insights(request: SmartInsightsRequest):
     """
@@ -1687,6 +1696,7 @@ Rules:
             "daily_tip": "Start small — even a 10-minute walk and 6 glasses of water today can make a big difference!"
         }}
 
+@app.post("/health_trends")
 @app.post("/patient/health-trends")
 async def get_health_trends(request: HealthAnalysisRequest):
     """

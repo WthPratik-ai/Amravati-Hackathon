@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { GoogleAuthButton } from "@/components/ui/GoogleAuthButton";
 import { supabase } from "@/lib/supabase";
 import { API_BASE_URL } from "@/lib/api";
 import { useTranslation } from "react-i18next";
@@ -64,6 +65,7 @@ export function Login() {
   const navigate = useNavigate();
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [pageError, setPageError] = useState<string>("");
   const [loginSwitchEnabled, setLoginSwitchEnabled] = useState(false);
   const [roleConfigs, setRoleConfigs] = useState<Partial<Record<DemoRoleKey, RoleCredentials>>>({});
@@ -163,7 +165,7 @@ export function Login() {
           <h1 className="text-4xl xl:text-5xl font-bold font-heading tracking-tight text-foreground mb-4">
             Welcome back to{" "}
             <span className="bg-gradient-to-r from-blue-600 to-teal-500 bg-clip-text text-transparent">
-              MyHealthChain
+              HealthCore
             </span>
           </h1>
           <p className="text-lg text-muted-foreground mb-10 max-w-sm">
@@ -319,7 +321,7 @@ export function Login() {
                     <Button
                       type="submit"
                       className="w-full h-12 rounded-xl gradient-primary text-base font-semibold gap-2 mt-1"
-                      disabled={isLoading}
+                      disabled={isLoading || isGoogleLoading}
                     >
                       {isLoading ? (
                         <>
@@ -337,12 +339,26 @@ export function Login() {
                 </motion.div>
               </form>
 
+              <div className="my-5 flex items-center gap-3">
+                <div className="h-px flex-1 bg-border/70" />
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  or
+                </span>
+                <div className="h-px flex-1 bg-border/70" />
+              </div>
+
+              <GoogleAuthButton
+                disabled={isLoading}
+                onLoadingChange={setIsGoogleLoading}
+                onError={setPageError}
+              />
+
               <p className="mt-6 text-center text-sm text-muted-foreground">
                 {t("auth.no_account")}{" "}
                 <button
                   type="button"
                   className="text-primary font-semibold hover:underline focus:outline-none focus:underline"
-                  onClick={() => !isLoading && navigate("/signup")}
+                  onClick={() => !isLoading && !isGoogleLoading && navigate("/signup")}
                 >
                   {t("auth.signup")}
                 </button>

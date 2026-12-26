@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { GoogleAuthButton } from "@/components/ui/GoogleAuthButton";
 import { supabase } from "@/lib/supabase";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
@@ -72,6 +73,7 @@ export function Signup() {
 
   const [role, setRole] = useState<"patient" | "doctor" | "pharmacist" | "hospital">(initialRole);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [pageError, setPageError] = useState<string>("");
 
@@ -242,7 +244,7 @@ export function Signup() {
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-2 text-sm font-medium text-primary mb-8">
             <UserPlus className="h-4 w-4" />
-            Join MyHealthChain
+            Join HealthCore
           </div>
           <h1 className="text-4xl xl:text-5xl font-bold font-heading tracking-tight text-foreground mb-4">
             Create your{" "}
@@ -314,7 +316,7 @@ export function Signup() {
                 <button
                   type="button"
                   onClick={() => setRole("patient")}
-                  disabled={isLoading}
+                  disabled={isLoading || isGoogleLoading}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all ${role === "patient"
                     ? "bg-background text-foreground shadow-sm border border-border/60"
                     : "text-muted-foreground hover:text-foreground"
@@ -326,7 +328,7 @@ export function Signup() {
                 <button
                   type="button"
                   onClick={() => setRole("doctor")}
-                  disabled={isLoading}
+                  disabled={isLoading || isGoogleLoading}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all ${role === "doctor"
                     ? "bg-background text-foreground shadow-sm border border-border/60"
                     : "text-muted-foreground hover:text-foreground"
@@ -338,7 +340,7 @@ export function Signup() {
                 <button
                   type="button"
                   onClick={() => setRole("pharmacist")}
-                  disabled={isLoading}
+                  disabled={isLoading || isGoogleLoading}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all ${role === "pharmacist"
                     ? "bg-background text-foreground shadow-sm border border-border/60"
                     : "text-muted-foreground hover:text-foreground"
@@ -350,7 +352,7 @@ export function Signup() {
                 <button
                   type="button"
                   onClick={() => setRole("hospital")}
-                  disabled={isLoading}
+                  disabled={isLoading || isGoogleLoading}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all ${role === "hospital"
                     ? "bg-background text-foreground shadow-sm border border-border/60"
                     : "text-muted-foreground hover:text-foreground"
@@ -496,7 +498,7 @@ export function Signup() {
                     <Button
                       type="submit"
                       className="w-full h-12 rounded-xl gradient-primary text-base font-semibold gap-2 mt-1"
-                      disabled={isLoading || cooldownSeconds > 0}
+                      disabled={isLoading || isGoogleLoading || cooldownSeconds > 0}
                     >
                       {isLoading ? (
                         <>
@@ -514,12 +516,27 @@ export function Signup() {
                 </motion.div>
               </form>
 
+              <div className="my-5 flex items-center gap-3">
+                <div className="h-px flex-1 bg-border/70" />
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  or
+                </span>
+                <div className="h-px flex-1 bg-border/70" />
+              </div>
+
+              <GoogleAuthButton
+                role={role}
+                disabled={isLoading}
+                onLoadingChange={setIsGoogleLoading}
+                onError={setPageError}
+              />
+
               <p className="mt-6 text-center text-sm text-muted-foreground">
                 {t("auth.have_account")}{" "}
                 <button
                   type="button"
                   className="text-primary font-semibold hover:underline focus:outline-none focus:underline"
-                  onClick={() => !isLoading && navigate("/login")}
+                  onClick={() => !isLoading && !isGoogleLoading && navigate("/login")}
                 >
                   {t("auth.login")}
                 </button>

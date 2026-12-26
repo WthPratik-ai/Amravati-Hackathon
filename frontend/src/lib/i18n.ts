@@ -14,7 +14,9 @@ const resources = {
         next: "Next"
       },
       nav: {
-        dashboard: "Dashboard"
+        dashboard: "Dashboard",
+        consents: "Consents",
+        records: "Records"
       },
       landing: {
         hero_title: "Your Health Records, Secured by Blockchain",
@@ -50,6 +52,7 @@ const resources = {
         role_doctor: "Doctor",
         have_account: "Already have an account?",
         no_account: "Don't have an account?",
+        forgot_password: "Forgot password?",
         password_strength: "Password strength",
         weak: "Weak",
         medium: "Medium",
@@ -117,6 +120,14 @@ const resources = {
         logout: "लॉगआउट",
         signup: "साइन अप"
       },
+      nav: {
+        dashboard: "डैशबोर्ड",
+        consents: "सहमति अनुरोध",
+        records: "मेरे रिकॉर्ड"
+      },
+      auth: {
+        forgot_password: "पासवर्ड भूल गए?"
+      },
       landing: {
         hero_title: "आपके स्वास्थ्य रिकॉर्ड, ब्लॉकचेन द्वारा सुरक्षित",
         hero_subtitle: "स्मार्ट हेल्थ कार्ड के साथ चिकित्सा रिकॉर्ड को सुरक्षित रूप से स्टोर करें।",
@@ -131,6 +142,14 @@ const resources = {
         login: "लॉगिन",
         logout: "लॉगआउट",
         signup: "साइन अप"
+      },
+      nav: {
+        dashboard: "डॅशबोर्ड",
+        consents: "संमती विनंत्या",
+        records: "माझे रेकॉर्ड"
+      },
+      auth: {
+        forgot_password: "पासवर्ड विसरलात?"
       },
       landing: {
         hero_title: "तुमचे आरोग्य रेकॉर्ड, ब्लॉकचेन द्वारे सुरक्षित",
@@ -148,7 +167,7 @@ i18n
     resources,
     lng: localStorage.getItem('language') || 'en',
     fallbackLng: 'en',
-    debug: true, // Enable debug to see what's happening
+    debug: import.meta.env.DEV,
     interpolation: {
       escapeValue: false
     }
