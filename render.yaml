@@ -33,3 +33,5 @@ services:
         value: "https://amravati-hackathon.vercel.app,http://localhost:3000,http://localhost:5173"
       - key: FRONTEND_URL
         value: "https://amravati-hackathon.vercel.app"
+      - key: LOGIN_SWITCH
+        value: "false"

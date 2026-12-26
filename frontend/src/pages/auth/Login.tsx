@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,9 +7,37 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { supabase } from "@/lib/supabase";
+import { API_BASE_URL } from "@/lib/api";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { LogIn, Mail, Lock, ArrowRight, Shield, Zap, Loader2 } from "lucide-react";
+import {
+  LogIn,
+  Mail,
+  Lock,
+  ArrowRight,
+  Shield,
+  Zap,
+  Loader2,
+  User,
+  Stethoscope,
+  BadgeCheck,
+  Building2,
+} from "lucide-react";
+
+type DemoRoleKey = "patient" | "doctor" | "pharmacist" | "hospital";
+
+interface RoleCredentials {
+  label: string;
+  email: string;
+  password: string;
+}
+
+const ROLE_OPTIONS: { key: DemoRoleKey; label: string; icon: typeof User }[] = [
+  { key: "patient", label: "Patient", icon: User },
+  { key: "doctor", label: "Doctor", icon: Stethoscope },
+  { key: "pharmacist", label: "Pharmacist", icon: BadgeCheck },
+  { key: "hospital", label: "Hospital", icon: Building2 },
+];
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email"),
@@ -37,14 +65,55 @@ export function Login() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [pageError, setPageError] = useState<string>("");
+  const [loginSwitchEnabled, setLoginSwitchEnabled] = useState(false);
+  const [roleConfigs, setRoleConfigs] = useState<Partial<Record<DemoRoleKey, RoleCredentials>>>({});
+  const [selectedRole, setSelectedRole] = useState<DemoRoleKey>("patient");
 
   const {
     register,
     handleSubmit,
+    setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE_URL}/auth/login-switch`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.enabled || !data?.roles) return;
+        setLoginSwitchEnabled(true);
+        setRoleConfigs(data.roles);
+        const firstRole = ROLE_OPTIONS.find((r) => data.roles[r.key])?.key;
+        if (firstRole) {
+          setSelectedRole(firstRole);
+          setValue("email", data.roles[firstRole].email, { shouldValidate: false });
+          setValue("password", data.roles[firstRole].password, { shouldValidate: false });
+          clearErrors();
+        }
+      })
+      .catch(() => {
+        // Keep standard login when switch endpoint is disabled or unreachable
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [setValue, clearErrors]);
+
+  const handleSelectRole = (roleKey: DemoRoleKey) => {
+    setSelectedRole(roleKey);
+    setPageError("");
+    const creds = roleConfigs[roleKey];
+    if (creds) {
+      setValue("email", creds.email, { shouldValidate: true });
+      setValue("password", creds.password, { shouldValidate: true });
+      clearErrors();
+    }
+  };
 
   const onSubmit = async (data: LoginFormData) => {
     if (isLoading) return;
@@ -148,6 +217,37 @@ export function Login() {
             </CardHeader>
 
             <CardContent className="px-8 pb-8 pt-2">
+              {loginSwitchEnabled ? (
+                <div className="mb-5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                      Select Role (Demo Access)
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Prefilled • Editable
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-muted/50 border border-border/50">
+                    {ROLE_OPTIONS.filter((opt) => roleConfigs[opt.key]).map(({ key, label, icon: Icon }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => handleSelectRole(key)}
+                        disabled={isLoading}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition-all ${
+                          selectedRole === key
+                            ? "bg-background text-foreground shadow-sm border border-border/60"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               {pageError ? (
                 <motion.div
                   initial={{ opacity: 0, y: -8 }}
@@ -247,29 +347,6 @@ export function Login() {
                   {t("auth.signup")}
                 </button>
               </p>
-
-              {/* Demo credentials */}
-              <div className="mt-6 rounded-xl border border-border/60 bg-muted/30 p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                  {/* Demo credentials */}
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-lg bg-background/80 border border-border/50 px-3 py-2.5">
-                    {/* <p className="text-xs font-medium text-muted-foreground mb-1">Patient</p> */}
-                    <p className="text-sm font-mono text-foreground truncate" title="patient@demo.com">
-                      {/* patient@demo.com */}
-                    </p>
-                    {/* <p className="text-xs font-mono text-muted-foreground">Demo@1234</p> */}
-                  </div>
-                  <div className="rounded-lg bg-background/80 border border-border/50 px-3 py-2.5">
-                    {/* <p className="text-xs font-medium text-muted-foreground mb-1">Doctor</p> */}
-                    <p className="text-sm font-mono text-foreground truncate" title="doctor@demo.com">
-                      {/* doctor@demo.com */}
-                    </p>
-                    {/* <p className="text-xs font-mono text-muted-foreground">Demo@1234</p> */}
-                  </div>
-                </div>
-              </div>
             </CardContent>
           </Card>
         </motion.div>

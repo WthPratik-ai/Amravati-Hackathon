@@ -60,6 +60,46 @@ async def root():
 async def health_check():
     return {"status": "ok", "timestamp": time.time()}
 
+
+def _is_login_switch_enabled() -> bool:
+    return os.getenv("LOGIN_SWITCH", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+@app.get("/auth/login-switch")
+def get_login_switch():
+    """
+    Returns prefilled demo credentials per role when backend LOGIN_SWITCH is enabled.
+    When disabled (default), returns enabled=False and no credentials.
+    """
+    if not _is_login_switch_enabled():
+        return {"enabled": False, "roles": {}}
+
+    return {
+        "enabled": True,
+        "roles": {
+            "patient": {
+                "label": "Patient",
+                "email": os.getenv("DEMO_PATIENT_EMAIL", "demo.patient@myhealthchain.ai"),
+                "password": os.getenv("DEMO_PATIENT_PASSWORD", "DemoPatient@2026"),
+            },
+            "doctor": {
+                "label": "Doctor",
+                "email": os.getenv("DEMO_DOCTOR_EMAIL", "demo.doctor@myhealthchain.ai"),
+                "password": os.getenv("DEMO_DOCTOR_PASSWORD", "DemoDoctor@2026"),
+            },
+            "pharmacist": {
+                "label": "Pharmacist",
+                "email": os.getenv("DEMO_PHARMACIST_EMAIL", "demo.pharmacist@myhealthchain.ai"),
+                "password": os.getenv("DEMO_PHARMACIST_PASSWORD", "DemoPharma@2026"),
+            },
+            "hospital": {
+                "label": "Hospital",
+                "email": os.getenv("DEMO_HOSPITAL_EMAIL", "demo.hospital@myhealthchain.ai"),
+                "password": os.getenv("DEMO_HOSPITAL_PASSWORD", "DemoHospital@2026"),
+            },
+        },
+    }
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     body = await request.body()
